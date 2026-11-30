@@ -4,6 +4,7 @@ from src.eval.evaluate import judge_refusal
 
 
 def test_judge_refusal_parses_pass_and_fail(monkeypatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     def fake_post(verdict: str):
         class FakeResp:
             status_code = 200
