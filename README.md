@@ -9,7 +9,7 @@ As a drone pilot navigating FAA rules in the field, compliance questions rarely 
 
 - **Latency vs. Estimated Manual Lookup:** Measured average query time is **2.14 seconds** across 150 benchmark queries, compared to an **estimated** ~10-minute manual lookup across eCFR, 100-page FAA PDFs, TFR maps, and METARs (~9.96 minutes estimated savings per lookup).
 - **Estimated Team Time Savings (20-pilot team, 50 weeks/yr):** **~83 hours/year** at 0.5 lookups/pilot/week, or **~166 hours/year** (~4 workweeks) at 1 lookup/pilot/week (based on the 10-minute manual baseline assumption).
-- **Compliance Risk Reduction:** Verified **94% recall**, **93% citation accuracy**, and **96% LLM-judged out-of-scope refusal** on 150 unseen questions—reducing the risk of misreading or missing applicable rules before flight.
+- **Compliance Risk Reduction:** Verified **94% recall**, **93% citation accuracy**, and **96% LLM-judged out-of-scope refusal** (23/24; 92% by keyword grading) on 150 unseen questions—reducing the risk of misreading or missing applicable rules before flight.
 
 ## Data Sources & Live Tools
 - **14 CFR Part 107, Part 89 & Cross-Referenced Sections (137 chunks):** Official eCFR XML (`§ 48.15`, `§ 61.56`, `§ 91.17`, `§§ 91.137–91.145`) parsed at section boundaries with subpart breadcrumbs.
@@ -33,11 +33,10 @@ Comprises 120 in-scope questions + 6 boundary out-of-scope questions that map to
 | **Before (Initial Agentic Prompt)** | 94% (118/126) | 94% (118/126) | 33% (8/24) | 2.90s |
 | **After (Strict Grounding Prompt)** | 91% (115/126) | 88% (111/126) | **92% (22/24)** | **2.35s** |
 | **Iteration 4 (AC Heading Breadcrumbs)** | **94% (119/126)** | **93% (117/126)** | **96% (23/24, LLM-judged)** | **2.14s** |
-| **Iteration 4 (AC Heading Breadcrumbs)** | **94% (119/126)** | **93% (117/126)** | **96% (23/24, LLM-judged)** | **2.14s** |
 
-- **Intentional Safety-Over-Coverage Trade-Off:** I chose safety over coverage on purpose—tightening the grounding prompt stopped pretraining leaks (raising refusals from **33% to 92%** after fixing `evaluate.py` to recognize `Q180`'s *"do not specifically address"* phrasing) in exchange for a small drop in citation accuracy (**94% to 88%**) and recall (**94% to 91%**). In a compliance tool, refusing cleanly beats guessing from outside memory.
-- **By Difficulty (After Fix):** Easy `88%` (35/40) · Medium `90%` (46/51) · Hard `86%` (30/35)
-- **Remaining 2 Misses (`Q171`, `Q185`):** `Q171` (5.8 GHz FCC) surfaced a brief frequency note inside `AC 107-2A`, and `Q185` (gun/flamethrower) cited `§ 107.36` hazmat without noting that federal weaponization statutes sit outside Part 107. Implemented an LLM-as-judge refusal grader (`--judge llm`, `23/24 = 96%` on re-eval, leaving only `Q171` where `AC 107-2A` briefly mentions 5.8 GHz).
+- **Intentional Safety-Over-Coverage Trade-Off:** I chose safety over coverage on purpose—tightening the grounding prompt stopped pretraining leaks (raising refusals from **33% to 92%** after fixing `evaluate.py` to recognize `Q180`'s *"do not specifically address"* phrasing) in exchange for a small drop in citation accuracy (**94% to 88%**) and recall (**94% to 91%**). In a compliance tool, refusing cleanly beats guessing from outside memory. In Iteration 4, prefixing `AC 107-2A` chunks with chapter and section breadcrumbs recovered that lost coverage (**94% recall**, **93% citation**) while keeping the **96%** LLM-judged refusal rate and cutting average latency to **2.14s**.
+- **By Difficulty (Iteration 4):** Easy `92%` (37/40) · Medium `94%` (48/51) · Hard `91%` (32/35)
+- **Refusal Grading & Remaining Miss (`Q171`):** Under keyword grading (`--judge keyword`), strict grounding hit `92%` (22/24, with `Q171` and `Q185` flagged). Adding an LLM-as-a-judge refusal grader (`--judge llm`) confirmed `23/24` (`96%`) pass—`Q185` safely cites Part 107 hazmat/reckless-operation rules without inventing outside statutes, leaving only `Q171` (5.8 GHz FCC) where `AC 107-2A` briefly mentions unlicensed 5.8 GHz operation.
 - **Automated Checks:** `pytest` unit tests + `ruff check .` clean via GitHub Actions CI.
 
 ## Quickstart & Running Tests
