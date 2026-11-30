@@ -121,7 +121,7 @@ def main() -> None:
         else:
             answer, chunks = rag.ask(q, top_k=5)
         latencies.append(time.perf_counter() - t0)
-        retrieved = [c["section_number"] for c in chunks]
+        retrieved = [c.get("section_number", "") for c in chunks]
 
         if should_refuse:
             refusal_total += 1
